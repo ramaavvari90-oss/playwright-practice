@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrialPractice Demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; color: #1c2430; background: #fff; }
+  section { border: 1px solid #ccd3dd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; margin: 8px 0; }
+  input, select { display: block; width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; }
+  button { padding: 8px 16px; margin-top: 8px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #ccd3dd; padding: 6px; text-align: left; }
+  [role="status"] { font-weight: 600; min-height: 1.4em; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>TrialPractice Demo</h1>
+<p>Practice app with dummy data only. Refresh the page to reset everything.</p>
+
+<section id="login">
+  <h2>Login</h2>
+  <form id="loginForm" novalidate>
+    <label>Username <input id="username" autocomplete="off"></label>
+    <label>Password <input id="password" type="password"></label>
+    <button>Log in</button>
+  </form>
+  <p role="status" id="loginMsg"></p>
+</section>
+
+<div id="app" hidden>
+  <button id="logout">Log out</button>
+
+  <section>
+    <h2>Patient screening</h2>
+    <form id="screenForm" novalidate>
+      <label>Patient initials <input id="initials" maxlength="3"></label>
+      <label>Age <input id="age" type="number"></label>
+      <label>Consent signed
+        <select id="consent"><option value="">Select</option><option>Yes</option><option>No</option></select>
+      </label>
+      <button>Screen patient</button>
+    </form>
+    <p role="status" id="screenMsg"></p>
+  </section>
+
+  <section>
+    <h2>Randomization and drug kits</h2>
+    <p id="stock"></p>
+    <table>
+      <thead><tr><th>Patient</th><th>Status</th><th>Group</th><th>Kit</th><th>Action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p role="status" id="actionMsg"></p>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const patients = [];
+  const stock = { A: 3, B: 3 };
+  let randomized = 0;
+
+  $('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ok = $('username').value === 'tester' && $('password').value === 'Test@123';
+    $('loginMsg').textContent = ok ? '' : 'Invalid username or password';
+    if (ok) { $('login').hidden = true; $('app').hidden = false; render(); }
+  });
+
+  $('logout').addEventListener('click', () => {
+    $('app').hidden = true;
+    $('login').hidden = false;
+    $('loginForm').reset();
+  });
+
+  $('screenForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const initials = $('initials').value.trim().toUpperCase();
+    const age = Number($('age').value);
+    const consent = $('consent').value;
+    if (!initials || !$('age').value || !consent) {
+      $('screenMsg').textContent = 'All fields are required';
+      return;
+    }
+    const eligible = age >= 18 && age <= 65 && consent === 'Yes';
+    const id = 'P' + String(patients.length + 1).padStart(3, '0');
+    patients.push({ id, initials, status: eligible ? 'Eligible' : 'Screen failed', group: '', kit: '' });
+    $('screenMsg').textContent = id + (eligible ? ' is eligible' : ' failed screening');
+    $('screenForm').reset();
+    render();
+  });
+
+  function randomize(p) {
+    p.group = randomized++ % 2 === 0 ? 'A' : 'B';
+    p.status = 'Randomized';
+    $('actionMsg').textContent = p.id + ' randomized to Group ' + p.group;
+    render();
+  }
+
+  function dispense(p) {
+    if (stock[p.group] === 0) {
+      $('actionMsg').textContent = 'No kits left for Group ' + p.group;
+      return;
+    }
+    p.kit = 'KIT-' + p.group + (4 - stock[p.group]);
+    stock[p.group]--;
+    p.status = 'Dispensed';
+    $('actionMsg').textContent = p.kit + ' dispensed to ' + p.id;
+    render();
+  }
+
+  function render() {
+    $('stock').textContent = 'Kits in stock: Group A = ' + stock.A + ', Group B = ' + stock.B;
+    $('rows').replaceChildren(...patients.map((p) => {
+      const tr = document.createElement('tr');
+      for (const value of [p.id + ' (' + p.initials + ')', p.status, p.group || '-', p.kit || '-']) {
+        tr.insertCell().textContent = value;
+      }
+      const cell = tr.insertCell();
+      const action = p.status === 'Eligible' ? ['Randomize', randomize]
+        : p.status === 'Randomized' ? ['Dispense kit', dispense] : null;
+      if (action) {
+        const button = document.createElement('button');
+        button.textContent = action[0];
+        button.addEventListener('click', () => action[1](p));
+        cell.append(button);
+      }
+      return tr;
+    }));
+  }
+</script>
+</body>
+</html>
