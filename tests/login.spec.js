@@ -27,39 +27,25 @@ test.describe('Screening', () => {
     await loginPage.login('tester', 'Test@123');
   });
 
-  test('age 18 is eligible', async ({ page }) => {
-    await page.getByLabel('Patient initials').fill('AB');
-    await page.getByLabel('Age').fill('18');
-    await page.getByLabel('Consent signed').selectOption('Yes');
-    await page.getByRole('button', { name: 'Screen patient' }).click();
-    await expect(page.getByText('P001 is eligible')).toBeVisible();
-  });
+  const ageCases = [
+    { age: '17', message: 'P001 failed screening' },
+    { age: '18', message: 'P001 is eligible' },
+    { age: '65', message: 'P001 is eligible' },
+    { age: '66', message: 'P001 failed screening' },
+      { age: '30', message: 'P001 is eligible' },
+  ];
 
-  test('age 17 is not eligible', async ({ page }) => {
-    await page.getByLabel('Patient initials').fill('AB');
-    await page.getByLabel('Age').fill('17');
-    await page.getByLabel('Consent signed').selectOption('Yes');
-    await page.getByRole('button', { name: 'Screen patient' }).click();
-    await expect(page.getByText('P001 failed screening')).toBeVisible();
-  });
+  for (const { age, message } of ageCases) {
+    test(`age ${age} shows: ${message}`, async ({ page }) => {
+      await page.getByLabel('Patient initials').fill('AB');
+      await page.getByLabel('Age').fill(age);
+      await page.getByLabel('Consent signed').selectOption('Yes');
+      await page.getByRole('button', { name: 'Screen patient' }).click();
+      await expect(page.getByText(message)).toBeVisible();
+    });
+  }
 
-  test('age 65 is eligible', async ({ page }) => {
-    await page.getByLabel('Patient initials').fill('AB');
-    await page.getByLabel('Age').fill('65');
-    await page.getByLabel('Consent signed').selectOption('Yes');
-    await page.getByRole('button', { name: 'Screen patient' }).click();
-    await expect(page.getByText('P001 is eligible')).toBeVisible();
-  });
-
-  test('age 66 is not eligible', async ({ page }) => {
-    await page.getByLabel('Patient initials').fill('AB');
-    await page.getByLabel('Age').fill('66');
-    await page.getByLabel('Consent signed').selectOption('Yes');
-    await page.getByRole('button', { name: 'Screen patient' }).click();
-    await expect(page.getByText('P001 failed screening')).toBeVisible();
-  });
-
-    test('screen-failed patient cannot be randomized', async ({ page }) => {
+  test('screen-failed patient cannot be randomized', async ({ page }) => {
     await page.getByLabel('Patient initials').fill('AB');
     await page.getByLabel('Age').fill('17');
     await page.getByLabel('Consent signed').selectOption('Yes');
