@@ -58,4 +58,13 @@ test.describe('Screening', () => {
     await page.getByRole('button', { name: 'Screen patient' }).click();
     await expect(page.getByText('P001 failed screening')).toBeVisible();
   });
+
+    test('screen-failed patient cannot be randomized', async ({ page }) => {
+    await page.getByLabel('Patient initials').fill('AB');
+    await page.getByLabel('Age').fill('17');
+    await page.getByLabel('Consent signed').selectOption('Yes');
+    await page.getByRole('button', { name: 'Screen patient' }).click();
+    await expect(page.getByText('P001 failed screening')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Randomize' })).toHaveCount(0);
+  });
 });
